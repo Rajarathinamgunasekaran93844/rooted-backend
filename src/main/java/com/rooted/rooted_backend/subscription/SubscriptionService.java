@@ -1,6 +1,7 @@
 package com.rooted.rooted_backend.subscription;
 
 import java.util.Locale;
+import java.sql.SQLException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -23,15 +24,24 @@ public class SubscriptionService {
         }
 
         try {
-            Subscription subscription = subscriptionRepository.saveAndFlush(
-                    new Subscription(request.name().trim(), email, normalizeInterest(request.interest()))
-            );
-            return new SubscriptionResponse(
-                    subscription.getId(), "Subscription created.", subscription.getSubscribedAt()
-            );
+            subscriptionRepository.saveAndFlush(
+                    new Subscription(request.name().trim(), email, normalizeInterest(request.interest())));
         } catch (DataIntegrityViolationException exception) {
-            throw new DuplicateSubscriptionException();
+            if (hasUniqueConstraintViolation(exception)) {
+                throw new DuplicateSubscriptionException();
+            }
+            throw exception;
         }
+        return new SubscriptionResponse(SubscriptionResponse.GENERIC_MESSAGE);
+    }
+
+    private boolean hasUniqueConstraintViolation(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sqlException && "23505".equals(sqlException.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String normalizeInterest(String interest) {

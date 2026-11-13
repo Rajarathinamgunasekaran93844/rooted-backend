@@ -30,6 +30,9 @@ FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
+# Container deployments use the persistent PostgreSQL database profile.
+ENV SPRING_PROFILES_ACTIVE=postgres
+
 # Copy generated JAR
 COPY --from=build /app/target/*.jar app.jar
 

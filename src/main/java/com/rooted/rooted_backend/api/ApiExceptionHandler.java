@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.rooted.rooted_backend.subscription.DuplicateSubscriptionException;
+import com.rooted.rooted_backend.subscription.SubscriptionResponse;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -24,9 +25,9 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(DuplicateSubscriptionException.class)
-    public ResponseEntity<ApiError> handleDuplicate(DuplicateSubscriptionException exception) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiError(exception.getMessage(), Map.of("email", exception.getMessage())));
+    public ResponseEntity<SubscriptionResponse> handleDuplicate(DuplicateSubscriptionException exception) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new SubscriptionResponse(SubscriptionResponse.GENERIC_MESSAGE));
     }
 
     public record ApiError(String message, Map<String, String> fields, Instant timestamp) {

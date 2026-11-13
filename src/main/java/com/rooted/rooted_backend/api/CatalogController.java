@@ -1,6 +1,10 @@
 package com.rooted.rooted_backend.api;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
+
+import javax.sql.DataSource;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +16,12 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api")
 public class CatalogController {
+
+    private final DataSource dataSource;
+
+    public CatalogController(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
 
     private static final List<Instrument> INSTRUMENTS = List.of(
             new Instrument("yal", "YĀL", "THE YĀL HARP", "A CURVED STRING INSTRUMENT BUILT IN THE SHAPE OF AN ANIMAL", "LISTEN TO THE SAGA", "The ancient harp of the Tamil people, mentioned in Sangam literature, carved with intricate symbolic motifs.", List.of(
@@ -49,12 +59,12 @@ public class CatalogController {
     );
 
     private static final List<Collection> ARCHIVES = List.of(
-            new Collection("01", "SOUND ARCHIVES", "A living collection of rare recordings, field documentation, oral histories, and endangered musical traditions."),
-            new Collection("02", "VISUAL ARCHIVES", "Photographs, moving images, performances, and visual records documenting instruments and their communities."),
-            new Collection("03", "INSTRUMENT ARCHIVES", "Stories, forms, materials, and histories of instruments that continue to carry generations of cultural memory."),
-            new Collection("04", "ORAL HISTORIES", "Conversations with musicians, makers, elders, and communities who preserve knowledge through lived experience."),
-            new Collection("05", "FIELD DOCUMENTATION", "Research notes, journeys, recordings, and observations gathered from the places where these traditions continue."),
-            new Collection("06", "CULTURAL MEMORY", "Fragments of stories, practices, rituals, and traditions preserved for future generations.")
+            new Collection("01", "SOUND ARCHIVES", "A living collection of rare recordings, field documentation, oral histories, and endangered musical traditions.", "/youtube"),
+            new Collection("02", "VISUAL ARCHIVES", "Photographs, moving images, performances, and visual records documenting instruments and their communities.", "/youtube"),
+            new Collection("03", "INSTRUMENT ARCHIVES", "Stories, forms, materials, and histories of instruments that continue to carry generations of cultural memory.", "/instruments"),
+            new Collection("04", "ORAL HISTORIES", "Conversations with musicians, makers, elders, and communities who preserve knowledge through lived experience.", "/research"),
+            new Collection("05", "FIELD DOCUMENTATION", "Research notes, journeys, recordings, and observations gathered from the places where these traditions continue.", "/research"),
+            new Collection("06", "CULTURAL MEMORY", "Fragments of stories, practices, rituals, and traditions preserved for future generations.", "/mission")
     );
 
     private static final List<ResearchArea> RESEARCH_AREAS = List.of(
@@ -67,15 +77,22 @@ public class CatalogController {
     );
 
     private static final List<Video> VIDEOS = List.of(
-            new Video("VIDEO_ID_1", "ROOTED — THE MUSICAL JOURNEY", "A journey into India's traditional musical heritage and the communities keeping these sounds alive.", null),
-            new Video("VIDEO_ID_2", "THE SOUND OF THE YĀL", "Discover the history, construction and cultural memory behind the ancient Yāl harp.", null),
-            new Video("VIDEO_ID_3", "THE PARAI — VOICE OF THE PEOPLE", "Exploring the rhythm, history and cultural significance of the Parai.", null),
-            new Video("VIDEO_ID_4", "MEET THE MUSICIANS", "Stories from the people who continue to carry traditional musical knowledge forward.", null)
+            new Video("lDx_dLqTixQ", "ROOTED — THE MUSICAL JOURNEY", "A journey into India's traditional musical heritage and the communities keeping these sounds alive.", "lDx_dLqTixQ")
     );
 
     @GetMapping("/health")
     public Health health() {
-        return new Health("ok");
+        try (Connection connection = dataSource.getConnection()) {
+            if (!connection.isValid(3)) {
+                throw new SQLException("Database connection is invalid.");
+            }
+        } catch (SQLException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Database unavailable.",
+                    exception);
+        }
+        return new Health("ok", "connected");
     }
 
     @GetMapping("/catalog/instruments")
@@ -106,14 +123,14 @@ public class CatalogController {
         return VIDEOS;
     }
 
-    public record Health(String status) {
+    public record Health(String status, String database) {
     }
 
     public record Instrument(String slug, String name, String title, String subtitle, String actionLabel,
                              String description, List<String> details) {
     }
 
-    public record Collection(String number, String title, String description) {
+    public record Collection(String number, String title, String description, String route) {
     }
 
     public record ResearchArea(String number, String title, String description) {

@@ -1,6 +1,5 @@
 package com.rooted.rooted_backend.subscription;
 
-import java.time.Instant;
-
-public record SubscriptionResponse(Long id, String message, Instant subscribedAt) {
+public record SubscriptionResponse(String message) {
+    public static final String GENERIC_MESSAGE = "Thank you. Your subscription request has been received.";
 }
