@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.rooted.rooted_backend.subscription.DuplicateSubscriptionException;
 import com.rooted.rooted_backend.subscription.SubscriptionResponse;
+import com.rooted.rooted_backend.music.MusicPaymentException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -26,8 +27,14 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(DuplicateSubscriptionException.class)
     public ResponseEntity<SubscriptionResponse> handleDuplicate(DuplicateSubscriptionException exception) {
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity.ok()
                 .body(new SubscriptionResponse(SubscriptionResponse.GENERIC_MESSAGE));
+    }
+
+    @ExceptionHandler(MusicPaymentException.class)
+    public ResponseEntity<ApiError> handleMusicPayment(MusicPaymentException exception) {
+        return ResponseEntity.status(exception.getStatus())
+                .body(new ApiError(exception.getMessage(), Map.of()));
     }
 
     public record ApiError(String message, Map<String, String> fields, Instant timestamp) {

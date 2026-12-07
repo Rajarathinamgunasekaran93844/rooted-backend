@@ -55,6 +55,16 @@ public class CatalogController {
                     "It has historically been used for communication, ceremonies, and performance.",
                     "The instrument produces powerful rhythmic patterns when played with sticks.",
                     "Today, the Parai continues to represent cultural identity, expression, and collective memory."
+            )),
+            new Instrument("thudi", "THUDI", "THE THUDI", "A TRADITIONAL MUSICAL INSTRUMENT", "LISTEN TO THE THUDI", "Explore the Thudi through its sound and cultural history.", List.of(
+                    "Explore the sound of the Thudi.",
+                    "Learn about the Thudi's construction and playing tradition.",
+                    "Discover the Thudi's place in the ROOTED instrument collection."
+            )),
+            new Instrument("nedunthaarai", "NEDUNTHAARAI", "THE NEDUNTHAARAI", "A TRADITIONAL MUSICAL INSTRUMENT", "LISTEN TO NEDUNTHAARAI", "Explore the Nedunthaarai through its sound and cultural history.", List.of(
+                    "Explore the sound of the Nedunthaarai.",
+                    "Learn about the Nedunthaarai's construction and playing tradition.",
+                    "Discover the Nedunthaarai's place in the ROOTED instrument collection."
             ))
     );
 

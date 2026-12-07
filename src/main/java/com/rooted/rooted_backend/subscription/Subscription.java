@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 @Entity
@@ -30,6 +31,13 @@ public class Subscription {
     @Column(nullable = false, updatable = false)
     private Instant subscribedAt;
 
+    @Column(nullable = false, length = 16, columnDefinition = "varchar(16) default 'ACTIVE'")
+    private String status = "ACTIVE";
+
+    @Column(name = "updated_at", nullable = false,
+            columnDefinition = "timestamp with time zone default current_timestamp")
+    private Instant updatedAt;
+
     protected Subscription() {
     }
 
@@ -41,7 +49,14 @@ public class Subscription {
 
     @PrePersist
     void setSubscribedAt() {
-        subscribedAt = Instant.now();
+        Instant now = Instant.now();
+        subscribedAt = now;
+        updatedAt = now;
+    }
+
+    @PreUpdate
+    void updateTimestamp() {
+        updatedAt = Instant.now();
     }
 
     public Long getId() {
@@ -62,5 +77,13 @@ public class Subscription {
 
     public Instant getSubscribedAt() {
         return subscribedAt;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

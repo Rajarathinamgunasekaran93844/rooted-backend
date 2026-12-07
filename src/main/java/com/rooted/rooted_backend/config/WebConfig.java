@@ -25,7 +25,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/api/**")
                 .allowedOrigins(allowedOrigins.toArray(String[]::new))
                 .allowedMethods("GET", "POST", "OPTIONS")
-                .allowedHeaders("Content-Type", "Accept")
+                .allowedHeaders("Content-Type", "Accept", "Idempotency-Key", "X-Music-Order-Token",
+                        "X-Razorpay-Signature", "X-Razorpay-Event-Id")
                 .allowCredentials(false)
                 .maxAge(3600);
     }

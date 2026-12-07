@@ -45,7 +45,11 @@ public class ApiProxyAuthenticationFilter extends OncePerRequestFilter {
             response.setHeader("Cache-Control", "no-store");
         }
 
-        if (!path.equals("/api/subscriptions") && !path.startsWith("/api/subscriptions/")) {
+        boolean isSignedWebhook = path.equals("/api/music/webhook") && request.getMethod().equals("POST");
+        boolean requiresProxyAuthentication = path.equals("/api/subscriptions")
+                || path.startsWith("/api/subscriptions/")
+                || path.startsWith("/api/music/");
+        if (isSignedWebhook || !requiresProxyAuthentication) {
             filterChain.doFilter(request, response);
             return;
         }

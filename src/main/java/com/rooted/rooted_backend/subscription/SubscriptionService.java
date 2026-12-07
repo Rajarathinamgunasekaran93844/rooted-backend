@@ -19,7 +19,7 @@ public class SubscriptionService {
     @Transactional
     public SubscriptionResponse create(CreateSubscriptionRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        if (subscriptionRepository.existsByEmail(email)) {
+        if (subscriptionRepository.existsByEmailIgnoreCase(email)) {
             throw new DuplicateSubscriptionException();
         }
 
