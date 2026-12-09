@@ -1,0 +1,22 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [testing, production]
+  pull_request:
+    branches: [production]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: ./mvnw -B -Dtest=RazorpaySignatureTests verify
