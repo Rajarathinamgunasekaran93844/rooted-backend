@@ -1,6 +1,6 @@
 # ROOTED backend
 
-Spring Boot API for the ROOTED site. It stores newsletter subscriptions, music purchase history, verified payment records, and download records, and exposes the current public catalog content.
+Spring Boot API for the ROOTED site. It stores community subscriptions and newsletter signups separately, along with music purchase history, verified payment records, and download records, and exposes the current public catalog content.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ Use the platform's default Java trust store on hosted Linux deployments; this Wi
 
 ### Connect a local run to Neon
 
-Copy `.env.example` to `.env` in this backend directory, then set `NEON_DATABASE_URL` to the connection string from the Neon Console's **Connect** dialog. Keep it unquoted. The backend accepts both the standard `postgres://` or `postgresql://` URI and the Java `jdbc:postgresql://...?...` snippet. For a JDBC snippet, it reads `user` and `password` query parameters; if the password is masked or omitted, set it separately as `DATABASE_PASSWORD`. Spring Boot imports this ignored local file. A standard Neon `DATABASE_URL` works too. A database URL and credentials are required for every run.
+Copy `.env.example` to `.env.testing` in this backend directory, then set `NEON_DATABASE_URL` to a dedicated testing Neon branch/database connection string. Keep it unquoted. The backend accepts both the standard `postgres://` or `postgresql://` URI and the Java `jdbc:postgresql://...?...` snippet. For a JDBC snippet, it reads `user` and `password` query parameters; if the password is masked or omitted, set it separately as `DATABASE_PASSWORD`. Spring Boot imports only `.env.testing`; it deliberately does not load a generic `.env`, which could contain production credentials. A standard Neon `DATABASE_URL` works too. A database URL and credentials are required for every run.
 
 The Neon URL's query parameters are not passed through to pgJDBC: the application enforces TLS with certificate and hostname verification and requires SCRAM channel binding. This accepts Neon Console URLs that include `sslmode=require` and `channel_binding=require` while applying the stricter TLS verification setting. Use the host exactly as shown by Neon; a pooled hostname includes `-pooler`. Neon documents pooled and direct connection strings in its [connect from any app guide](https://neon.com/docs/connect/connect-from-any-app).
 
@@ -31,7 +31,7 @@ The Docker image selects the PostgreSQL profile automatically. In Render, set `N
 
 The Vercel project also needs the server-only values `ROOTED_BACKEND_URL` (the HTTPS base URL of this service) and the same `ROOTED_API_PROXY_TOKEN`. Subscription and music purchase requests go through Vercel API functions, which limit request bodies and authenticate requests to this backend. The backend accepts direct loopback requests without a token only in local development; its health and public catalog endpoints remain available without the token. The signed Razorpay webhook endpoint is the only music API route that does not use this proxy token.
 
-Configure Vercel Firewall rate-limit rules for `/api/subscriptions` (20 requests per minute), `/api/music/orders` (10 per minute), and `/api/music/downloads` (10 per minute), keyed by source IP with a fixed 60-second window and the default `429` action. Publish the rules in the Vercel project dashboard; host-level firewall rules cannot be committed to `vercel.json`. Adjust the thresholds if normal traffic from a shared network needs more capacity.
+Configure Vercel Firewall rate-limit rules for `/api/subscriptions` and `/api/newsletter` (20 requests per minute each), `/api/music/orders` (10 per minute), and `/api/music/downloads` (10 per minute), keyed by source IP with a fixed 60-second window and the default `429` action. Publish the rules in the Vercel project dashboard; host-level firewall rules cannot be committed to `vercel.json`. Adjust the thresholds if normal traffic from a shared network needs more capacity.
 
 Catalog GET responses are cached for five minutes; health and subscription responses are marked `no-store`. Duplicate subscription attempts receive the same generic success response as new subscriptions, so the endpoint does not reveal whether an email address is already stored.
 
@@ -58,7 +58,7 @@ Set these server-side environment values for Razorpay Test Mode:
 | `MUSIC_SOUND_PRICES_PAISE` | Optional comma-separated `soundNumber=paise` prices; defaults to `1=9900,2=14900,3=20000` |
 | `MUSIC_TRACK_PRICES_PAISE` | Optional per-track overrides such as `yal-1=9900,yal-2=14900,yal-3=20000` |
 
-On the backend host (and in the local backend `.env`), set the Razorpay values
+On each backend host (and in local `.env.testing`), set that environment's Razorpay values
 above and `ROOTED_API_PROXY_TOKEN`. Set `ROOTED_BACKEND_URL` and the same proxy
 token in Vercel. The browser receives only the public key ID from the order
 response; never put the API secret, webhook secret, or proxy token in frontend
@@ -73,7 +73,9 @@ capture is confirmed. Test with the Test Mode key pair first. When switching to
 Live Mode, replace the API key ID, API key secret, and webhook secret with the
 matching Live Mode values together.
 
-The music tables (`music_customers`, `music_tracks`, `music_purchases`,
+The `newsletter_subscriptions` table is additive and is created by the same
+`spring.jpa.hibernate.ddl-auto=update` setting; the existing `subscriptions`
+table and its rows remain intact. The music tables (`music_customers`, `music_tracks`, `music_purchases`,
 `music_payments`, `music_downloads`, and `razorpay_webhook_events`) are additive
 and are created by the existing `spring.jpa.hibernate.ddl-auto=update` setting;
 the existing `subscriptions` table and rows are not deleted. The private track
@@ -91,7 +93,8 @@ Database credentials belong in environment variables and must not be committed. 
 | GET | `/api/catalog/archives` | Archive collections |
 | GET | `/api/catalog/research-areas` | Research topics |
 | GET | `/api/catalog/videos` | Featured-film metadata |
-| POST | `/api/subscriptions` | Create a newsletter subscription |
+| POST | `/api/subscriptions` | Join the ROOTED community; stored in `subscriptions` |
+| POST | `/api/newsletter` | Subscribe to newsletter updates; stored in `newsletter_subscriptions` |
 | GET | `/api/music/tracks?instrumentSlug=yal&soundNumber=1` | Current active track price |
 | POST | `/api/music/orders` | Save buyer/track and create a Razorpay order |
 | POST | `/api/music/verify` | Verify Checkout signature and payment status |
@@ -111,4 +114,4 @@ Create a subscription with JSON such as:
 }
 ```
 
-`interest` is optional and accepts `documentary`, `instruments`, `archives`, `music`, or `all`. Duplicate email addresses return the same generic success response as a new subscription without writing a second row; invalid requests return `400 Bad Request` with field-level messages.
+`interest` is optional and accepts `documentary`, `instruments`, `archives`, `music`, or `all`. Each endpoint stores the name, normalized email, selected interest, status, and timestamps in its own table. An email can therefore join both lists once; a duplicate within either list returns the same generic success response as a new signup without writing another row. Invalid requests return `400 Bad Request` with field-level messages.

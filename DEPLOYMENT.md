@@ -3,18 +3,25 @@
 ## Current state
 
 The backend is a Spring Boot 4 / Java 21 service using PostgreSQL (Neon). The
-existing public service is hosted at `https://rooted-backend-m9hc.onrender.com`.
-The latest local and GitHub baseline is commit `d65ec85`. Previous deployment
-checks confirmed the new token-protected music API and Neon health behavior, but
-the Render health endpoint showed its cold-start page during this audit. The
-Render dashboard was not available to confirm its currently deployed commit,
-branch, environment values, or database resource. Do not re-point the existing
-service to a new branch until that deployed commit is confirmed.
+existing Production service is `https://rooted-backend-m9hc.onrender.com`,
+running branch `main` at commit `d65ec85` (`Add Neon-backed music purchase API`).
+Its database, token, and service settings have not been changed.
 
-The local `testing` branch has been created from `d65ec85`. Keep the existing
-Render service and its production data unchanged until the Render settings are
-reviewed and a dedicated staging service is ready. Never point testing to the
-production Neon connection string.
+A separate Render Web Service, `rooted-backend-testing`, runs branch `testing`
+and uses the separate Neon project `rooted-testing`. Its URL is
+`https://rooted-backend-testing.onrender.com`. The test proxy token was rotated
+to match Vercel Preview branch `testing`. Pushing a validated commit to
+`testing` triggers the Render test deployment. The test service's `/api/health`
+returns `status: ok` and `database: connected`; the Vercel Preview proxy returns
+the same result.
+
+The repository refs checked on 2026-12-10 are `origin/main` at `d65ec85` and
+`origin/testing` at `ea862ef`. The GitHub `production` branch was created from
+`main` on 2026-12-10; GitHub reports it at the same revision as `main` (0 ahead,
+0 behind). Render confirms the existing service currently deploys `main` at
+`d65ec85`; its branch has not been changed to `production`. Do not change
+Production deploy sources or merge testing changes until the client approves the
+exact tested commit and separately authorizes the release.
 
 ## Two independent backend services
 
@@ -23,36 +30,37 @@ Create a second Render Web Service from the same
 
 | Setting | Testing service | Existing production service |
 | --- | --- | --- |
-| Branch | `testing` | Confirm current live branch before changing it to `production` |
+| Branch | `testing` | `main` (preserved) |
 | Runtime | Docker | Keep current runtime/build settings |
 | Database | Dedicated Neon test branch/database | Existing production Neon database |
 | Proxy token | New testing-only `ROOTED_API_PROXY_TOKEN` | Existing production token, unchanged |
 | Razorpay | Test-mode credentials and webhook secret | Production credentials only when the business is ready for live payments |
 | CORS | Testing site origin and local development | `https://www.soundsrooted.com` only if direct browser API access is used |
 
-Provision the dedicated Neon test branch/database first. It must not share the
-production connection string, password, storage, or payment configuration. Use a
-separate Render project/environment when available so production secrets are
-not linked to the testing service.
+The dedicated Neon project and testing database are provisioned. They do not
+share the production connection string or password. Keep production secrets
+unlinked from the testing service.
 
-Configure the testing service with:
+The testing service currently has these environment values configured:
 
 - `NEON_DATABASE_URL` (or `DATABASE_URL`) for the dedicated test database
 - `ROOTED_API_PROXY_TOKEN` (a newly generated test-only value)
 - `CORS_ALLOWED_ORIGINS=https://rooted-frontend-iota.vercel.app,http://localhost:5173`
 - Razorpay Test Mode `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and
-  `RAZORPAY_WEBHOOK_SECRET`
+  `RAZORPAY_WEBHOOK_SECRET` are not present in the Render testing service yet.
+  Add test-mode credentials before demonstrating live checkout; never copy
+  production values.
 - The required music price variables, if they differ from the code defaults
 
-Set the testing Vercel Preview variables `ROOTED_BACKEND_URL` and
-`ROOTED_API_PROXY_TOKEN` to this testing service and its matching token. Do not
-copy or reuse the production token.
+Vercel Preview branch `testing` now has `ROOTED_BACKEND_URL` set to this testing
+service and a test-only `ROOTED_API_PROXY_TOKEN` matching Render. Redeploy that
+Preview when new testing code is pushed. Do not copy or reuse the production
+token.
 
-For production, preserve the current service URL and all current settings during
-this setup. Before setting that service to the `production` branch, verify the
-deployed commit in Render. Its database and proxy token must remain production-
-only. Set the matching production Vercel variables only in Vercel's Production
-environment.
+For production, preserve the current service URL and all current settings. The
+service remains on branch `main`; neither Render Production settings nor
+Production Vercel variables were changed. Keep it that way until the client
+approves the exact testing commits and separately authorizes production release.
 
 ## Database and payment safeguards
 
@@ -64,8 +72,9 @@ environment.
 - Use test Razorpay credentials and a webhook URL under the testing site for
   client demos. Never use production keys or trigger a live transaction while
   testing.
-- Keep all database, proxy, Razorpay, and webhook secrets on the backend host or
-  in local ignored `.env` files. No secret belongs in `VITE_*` variables or Git.
+- Keep all database, proxy, Razorpay, and webhook secrets on the matching
+  backend host or in local ignored `.env.testing` files. Never put production
+  secrets in a local testing file. No secret belongs in `VITE_*` variables or Git.
 
 ## Checks and release process
 
@@ -83,6 +92,27 @@ environment.
 - Before production release, verify a recent Neon restore point and record the
   deployed commit. Use Render's previous successful deploy rollback for backend
   code and Neon restore points for database recovery.
+
+### Client approval and release record
+
+The exact message `CLIENT APPROVED – PROCEED TO PRODUCTION` starts production
+release preparation. It does not permit an immediate merge or deployment. First
+verify the approved frontend and backend testing commit IDs, re-run the required
+checks, review database compatibility, and prepare a rollback plan. Present the
+release summary and wait for separate explicit authorization before executing
+any production merge or deployment. Messages such as “looks good”, “done”, or
+“continue” are not production authorization.
+
+Record each release with these fields:
+
+- Date and repository
+- Branch and commit ID
+- Modified files, features, and bug fixes
+- Local build and test results
+- Testing deployment status and URL
+- Client approval status
+- Production authorization and deployment status
+- Remaining issues and rollback reference
 
 ## Commands
 

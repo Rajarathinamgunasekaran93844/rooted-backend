@@ -48,6 +48,8 @@ public class ApiProxyAuthenticationFilter extends OncePerRequestFilter {
         boolean isSignedWebhook = path.equals("/api/music/webhook") && request.getMethod().equals("POST");
         boolean requiresProxyAuthentication = path.equals("/api/subscriptions")
                 || path.startsWith("/api/subscriptions/")
+                || path.equals("/api/newsletter")
+                || path.startsWith("/api/newsletter/")
                 || path.startsWith("/api/music/");
         if (isSignedWebhook || !requiresProxyAuthentication) {
             filterChain.doFilter(request, response);
